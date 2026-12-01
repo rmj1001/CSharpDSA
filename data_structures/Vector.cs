@@ -26,6 +26,16 @@ namespace DataStructures
         private const int ResizeBy = 2;
 
         /// <summary>
+        /// This is the starting capacity of a brand new array
+        /// </summary>
+        private const int DefaultCapacity = 10;
+
+        /// <summary>
+        /// This is the least number of slots possible in the vector
+        /// </summary>
+        private const int MinimumCapacity = 1;
+
+        /// <summary>
         /// This is the total possible number of slots the current vector
         /// can hold data in.
         /// </summary>
@@ -53,11 +63,11 @@ namespace DataStructures
         /// </summary>
         /// <param name="capacity">Optional starting capacity</param>
         /// <exception cref="ArgumentOutOfRangeException">The capacity has to be greater than 1.</exception>
-        public Vector(int capacity = 10)
+        public Vector(int capacity = DefaultCapacity)
         {
-            if (capacity <= 0)
+            if (capacity < MinimumCapacity)
             {
-                throw new ArgumentOutOfRangeException("Vector capacity must be at least 1.");
+                throw new ArgumentOutOfRangeException($"Vector capacity must be at least {MinimumCapacity}.");
             }
 
             this._capacity = capacity;
@@ -173,19 +183,6 @@ namespace DataStructures
         }
 
         /// <summary>
-        /// Empty the vector and resize it to the default capacity (10 items).
-        /// </summary>
-        /// <returns>Self</returns>
-        public Vector<T> Clear()
-        {
-            this._capacity = 10;
-            this._data = new T[this._capacity];
-            this._count = 0;
-
-            return this;
-        }
-
-        /// <summary>
         /// Check if the vector contains an item.
         /// </summary>
         /// <param name="item">The item to search for</param>
@@ -252,6 +249,19 @@ namespace DataStructures
         }
 
         /// <summary>
+        /// Empty the vector and resize it to the default capacity (10 items).
+        /// </summary>
+        /// <returns>Self</returns>
+        public Vector<T> Empty()
+        {
+            this._capacity = 10;
+            this._data = new T[this._capacity];
+            this._count = 0;
+
+            return this;
+        }
+
+        /// <summary>
         /// Check to see if two vectors are equal to each other
         /// </summary>
         /// <param name="other">The other vector</param>
@@ -262,9 +272,11 @@ namespace DataStructures
             if (this.Count != other.Count) return false;
             if (ReferenceEquals(this, other)) return true;
 
+            var comparer = EqualityComparer<T>.Default;
+
             for (int i = 0; i <= this.LastIndex; i++)
             {
-                if (Utilities.Comparer<T>.NE(this[i], other[i])) return false;
+                if (!comparer.Equals(this[i], other[i])) return false;
             }
 
             return true;
@@ -293,6 +305,11 @@ namespace DataStructures
             if (items == null)
             {
                 throw new ArgumentNullException($"{nameof(items)} cannot be null.");
+            }
+
+            if (ReferenceEquals(this, items))
+            {
+                items = this.ToArray();
             }
 
             Vector<T> newVector = this;
@@ -546,19 +563,11 @@ namespace DataStructures
                 index += this.Count;
             }
 
-            if (allowEnd && index == this.Count)
-            {
-                return index;
-            }
+            int upperBound = allowEnd ? this.Count : this.LastIndex;
 
-            if (index > this.LastIndex)
+            if (index < 0 || index > upperBound)
             {
-                throw new IndexOutOfRangeException($"Index {index} is greater than last index {this.LastIndex}.");
-            }
-
-            if (index < 0)
-            {
-                throw new IndexOutOfRangeException($"Negative index {index} is less than 0 when normalized.");
+                throw new IndexOutOfRangeException($"{nameof(index)} should be between 0 and {upperBound} after converting from negative number.");
             }
 
             return index;
@@ -651,36 +660,6 @@ namespace DataStructures
             }
 
             this.Pop(index);
-            return this;
-        }
-
-        /// <summary>
-        /// Shrink the vector to an arbitrary size between 1 and the current length.
-        /// </summary>
-        /// <param name="newSize">The new size of the vector</param>
-        /// <returns>Self</returns>
-        /// <exception cref="ArgumentOutOfRangeException">newSize needs to be between 1 and current vector length</exception>
-        public Vector<T> Resize(int newSize)
-        {
-            if (newSize < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(newSize), "Size of new vector must be at least 1.");
-            }
-
-            if (newSize > this._count)
-            {
-                throw new ArgumentOutOfRangeException(nameof(newSize), "Size of new vector must not exceed current vector's length.");
-            }
-
-
-            T[] newArray = new T[newSize];
-
-            Vector<T>.CopyArray(this._data, newArray, newSize);
-
-            this._data = newArray;
-            this._capacity = newSize;
-            this._count = newSize;
-
             return this;
         }
 
@@ -831,8 +810,12 @@ namespace DataStructures
 
             start = this.NormalizeIndex(start);
             end = this.NormalizeIndex(end);
-
             Vector<T> new_vector = new Vector<T>();
+
+            if (start > end)
+            {
+                return new_vector;
+            }
 
             for (int current = start; current <= end; current += step)
             {
@@ -948,6 +931,36 @@ namespace DataStructures
         }
 
         /// <summary>
+        /// Shrink the vector to an arbitrary size between 1 and the current length.
+        /// </summary>
+        /// <param name="newSize">The new size of the vector</param>
+        /// <returns>Self</returns>
+        /// <exception cref="ArgumentOutOfRangeException">newSize needs to be between 1 and current vector length</exception>
+        public Vector<T> Truncate(int newSize)
+        {
+            if (newSize < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(newSize), "Size of new vector must be at least 1.");
+            }
+
+            if (newSize > this._count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(newSize), "Size of new vector must not exceed current vector's length.");
+            }
+
+
+            T[] newArray = new T[newSize];
+
+            Vector<T>.CopyArray(this._data, newArray, newSize);
+
+            this._data = newArray;
+            this._capacity = newSize;
+            this._count = newSize;
+
+            return this;
+        }
+
+        /// <summary>
         /// Try to get an item at the provided index.
         /// </summary>
         /// <param name="index">The index to retrive from</param>
@@ -993,27 +1006,24 @@ namespace DataStructures
         /// <param name="force">Skip resizing requirements and force the vector to shrink</param>
         private void TryShrink(bool force = false)
         {
-            if (force || this._count <= this.DecreaseAt)
+            if (!force && this.Count > this.DecreaseAt)
             {
-                int new_capacity = this._capacity / ResizeBy;
-
-                if (new_capacity < 1)
-                {
-                    new_capacity = 1;
-                }
-
-                if (this._capacity == new_capacity)
-                {
-                    return;
-                }
-
-                T[] new_arr = new T[new_capacity];
-
-                Vector<T>.CopyArray(this._data, new_arr, this._count);
-                this._capacity = new_capacity;
-                this._data = new_arr;
                 return;
             }
+
+            int new_capacity = Math.Max(MinimumCapacity, this.Capacity / ResizeBy);
+
+            if (this.Capacity == new_capacity)
+            {
+                return;
+            }
+
+            T[] new_arr = new T[new_capacity];
+
+            Vector<T>.CopyArray(this._data, new_arr, this.Count);
+            this._capacity = new_capacity;
+            this._data = new_arr;
+            return;
         }
 
         /// <summary>
