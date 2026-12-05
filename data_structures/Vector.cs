@@ -59,6 +59,16 @@ namespace DataStructures
         public int LastIndex { get { return this._count - 1; } }
 
         /// <summary>
+        /// Default empty Vector constructor with no parameters
+        /// </summary>
+        public Vector()
+        {
+            this._capacity = DefaultCapacity;
+            this._count = 0;
+            this._data = new T[this._capacity];
+        }
+
+        /// <summary>
         /// Create a blank vector with an optional starting capacity defined.
         /// </summary>
         /// <param name="capacity">Optional starting capacity</param>
@@ -913,15 +923,6 @@ namespace DataStructures
         }
 
         /// <summary>
-        /// Create a new vector where each item is unique.
-        /// </summary>
-        /// <returns>New vector</returns>
-        public Set<T> ToSet()
-        {
-            return new Set<T>(this);
-        }
-
-        /// <summary>
         /// Create a string from the vector, resulting in "[item, item, ...]"
         /// </summary>
         /// <returns>string</returns>
@@ -1003,6 +1004,7 @@ namespace DataStructures
         /// Checks if the vector needs to be resized. If so then it will halve the
         /// current capacity of the vector.
         /// </summary>
+        /// 
         /// <param name="force">Skip resizing requirements and force the vector to shrink</param>
         private void TryShrink(bool force = false)
         {

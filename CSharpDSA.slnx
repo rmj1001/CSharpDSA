@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../DataStructures.Tests/DataStructures.Tests.csproj" />
   <Project Path="DataStructures.csproj" />
 </Solution>
