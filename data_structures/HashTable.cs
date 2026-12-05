@@ -1,23 +1,5 @@
 ﻿namespace DataStructures.data_structures;
 
-internal static class TestHashMap
-{
-    public static void Main()
-    {
-        var map = new HashTable<string, int>();
-
-        map["Roy"] = 0;
-        map["Ryan"] = 1;
-        map["Rose"] = 2;
-        map["Rider"] = 3;
-
-        foreach (var pair in map.Items())
-        {
-            Console.WriteLine($"{pair.Key}: {pair.Value}");
-        }
-    }
-}
-
 /// <summary>
 /// Key/Value pair for hash table
 /// </summary>
@@ -103,15 +85,13 @@ internal class HashTable<TK, TV> where TK : notnull
     /// <returns>true if key exists, else false</returns>
     public bool ContainsKey(TK key)
     {
-        try
+        foreach (var pair in Bucket(key))
         {
-            _ = Get(key);
-            return true;
+            if (Equals(pair.Key, key))
+                return true;
         }
-        catch (Exception)
-        {
-            return false;
-        }
+
+        return false;
     }
 
     /// <summary>
